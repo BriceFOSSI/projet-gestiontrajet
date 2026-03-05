@@ -1,0 +1,104 @@
+ Architecture et Fonctionnement de l'Application de Gestion de Trajets
+
+ Architecture Technique
+
+L'application suit une architecture *modulaire et multiplateforme* basée sur *React Native/Expo* avec une séparation claire des responsabilités :
+
+Structure des Dossiers*
+
+app/
+├── (drawer)/          Navigation par tiroir
+├── components/        Composants réutilisables
+├── context/          États globaux (Auth)
+├── styles/           Styles globaux
+└── src/
+    ├── database/     Abstraction base de données
+    └── services/     Logique métier
+
+
+*Base de Données Duale*
+* *Web* : `localStorage` avec une couche d'abstraction `WebDatabase`
+* *Mobile* : `SQLite` natif via `expo-sqlite`
+* *Unification* : Le service `databaseService` cache la complexité via le pattern *Adapter*
+
+*Gestion d'État*
+* *AuthContext* : Gère l'authentification utilisateur globalement
+* *État Local* : useState/useEffect pour les données de composants
+* *Navigation* : Expo Router pour le routing natif
+
+ Fonctionnement Global
+
+*Cycle de Vie de l'Application*
+1. *Initialisation* : Chargement de la DB et vérification de l'authentification
+2. *Authentification* : Login/Register avec persistance des sessions
+3. *Navigation* : Accès aux fonctionnalités selon l'état de connexion
+4. *Données* : Synchronisation automatique entre UI et stockage
+*Flux des Données*
+
+UI → Services → Database → Services → UI
+
+Chaque interaction passe par les services qui orchestrent la logique métier avant de persister en base.
+
+ Fonctionnalités Principales
+
+*1. Gestion d'Utilisateurs*
+* *Inscription* avec validation robuste (email unique, force mot de passe)
+* *Connexion* avec persistance de session via AsyncStorage
+* *Sécurité* : Isolation des données par utilisateur
+
+*2. Enregistrement de Trajets GPS*
+* *Permissions* : Gestion native des autorisations de localisation
+* *Capture* : Positions GPS périodiques (toutes les 5 secondes)
+* *Persistence* : Sauvegarde automatique en base avec relation trajet→positions
+
+ *3. Visualisation des Données*
+* *Liste* : Affichage des trajets avec métadonnées (date, nombre de points)
+* *Détails* : Carte interactive avec tracé du parcours
+* *Cartes* : Composant WebMap unifié pour web et mobile
+
+ Mécanismes Clés
+
+*Synchronisation Temps Réel*
+* *useFocusEffect* : Rechargement automatique au changement d'écran
+* *RefreshControl* : Pull-to-refresh manuel
+* *Optimistic Updates* : Mise à jour immédiate de l'UI avant confirmation serveur
+
+*Gestion d'Erreurs*
+* *Validation Client* : Empêche les soumissions invalides
+* *Messages Contextuels* : Feedback utilisateur immédiat
+* *Fallbacks* : Comportements de secours en cas d'erreur
+
+*Performance*
+* *Lazy Loading* : Chargement progressif des données
+* *Mémoisation* : Optimisation des re-rendus
+* *Pagination* : Affichage progressif des longues listes
+
+Expérience Utilisateur
+
+*Design Responsive*
+* *Adaptatif* : Interface qui s'ajuste au mobile et desktop
+* *Accessible* : Contrastes, tailles de texte, navigation claire
+* *Intuitive* : Workflows linéaires avec feedback visuel
+
+*Feedback Immédiat*
+* *États de Chargement* : Indicateurs pendant les opérations
+* *Messages d'Action* : Confirmation des succès/échecs
+* *Validation Visuelle* : États des champs en temps réel
+
+Flux de Données Typique
+
+*Création d'un Trajet*
+1. Saisie nom + description
+2. Démarrage enregistrement GPS
+3. Capture périodique des positions
+4. Arrêt et sauvegarde
+5. Redirection vers la liste
+6. Affichage immédiat du nouveau trajet
+
+*Suppression*
+1. Confirmation utilisateur
+2. Suppression en cascade (trajet + positions)
+3. Mise à jour optimiste de l'UI
+4. Rechargement silencieux des données
+
+Cette architecture permet une application *robuste, maintenable et évolutive* avec une expérience utilisateur fluide sur toutes les plateformes.
